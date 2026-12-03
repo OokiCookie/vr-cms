@@ -39,6 +39,9 @@ const ADMIN_SUB_TABS = ['refs', 'export', 'history'];
 function switchTab(name, el) {
   // Gear click is virtual — translate it into the most recent admin sub-tab.
   if (name === 'admin') {
+    // Admin panes are per-tool and write to the cloud, which summary mode blocks. Entering
+    // from summary, load the tool we came from first (same path as adminSwitchTool).
+    if (summaryMode) { adminSwitchTool(currentTool, adminLastSubTab); return; }
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
     if (el) el.classList.add('active'); // keep the gear highlighted in the top nav
     setAdminSubTab(adminLastSubTab);
