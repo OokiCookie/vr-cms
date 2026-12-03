@@ -28,17 +28,8 @@ async function fetchCloudDB() {
   } else {
     data = rows[0].data || { version: '1.0', lastModified: null, records: [] };
   }
-  // Capture legacy records count BEFORE overwriting data.records with table contents.
-  // The migration trigger uses this to know whether legacy storage has unsynced records
-  // — not whether db.records is non-empty (it may already be filled from the table).
-  data._legacyRecordsCount = Array.isArray(data.records) ? data.records.length : 0;
-  // Records always come from the dedicated table; db_state.data.records is legacy/migration only.
-  // If the table has rows, use them. Otherwise (pre-migration), fall back to data.records.
-  if (records.length > 0) {
-    data.records = records;
-  } else if (!data.records) {
-    data.records = [];
-  }
+  // Records always come from the dedicated table; db_state.data.records stays empty.
+  data.records = records;
   // Shared customEnterprises: for non-VR tools, override with VR's value.
   // hiddenInstructorsSummary is shared the same way (global hidden list for the summary
   // dashboard); for VR it's already in `data` since this IS the VR row.
@@ -58,70 +49,8 @@ async function loadDB() {
   try {
     db = await fetchCloudDB();
 
-    // One-time migration v43: move records from db_state.data.records into dedicated `records` table.
-    // Trigger condition: legacy storage (db_state.data.records) has entries AND records table is empty.
-    // We check _legacyRecordsCount (captured in fetchCloudDB before overwriting db.records with
-    // table contents) — using db.records.length here would be wrong, because that field already
-    // reflects the table state if records were imported through the new flow.
-    let migratedRecords = 0;
-    let migrationFlagJustSet = false;
-    const legacyCount = db._legacyRecordsCount || 0;
-    const tableHasRecords = db.records.length > 0 && legacyCount === 0;
-    if (!db.recordsMigrated && legacyCount > 0 && !tableHasRecords) {
-      try {
-        setFileStatus('yellow', 'Миграция записей в таблицу…');
-        await insertRecordsBatch(db.records);
-        migratedRecords = db.records.length;
-        db.recordsMigrated = true;
-        migrationFlagJustSet = true;
-        console.log(`Migrated ${migratedRecords} records to dedicated table`);
-      } catch (mErr) {
-        console.error('Records migration failed:', mErr);
-        toast('Ошибка миграции записей: ' + mErr.message, 'error');
-        // Don't continue load — leave the user in a known state where db has old records
-        setFileStatus('red', 'Миграция не выполнена');
-        return false;
-      }
-    } else if (!db.recordsMigrated && tableHasRecords) {
-      // Table already has records (e.g. populated via JSON import), no legacy left to migrate.
-      // Just set the flag so the trigger doesn't fire next time.
-      db.recordsMigrated = true;
-      migrationFlagJustSet = true;
-    }
-    // Strip the diagnostic field — don't persist it to db_state
-    delete db._legacyRecordsCount;
-
     // Auto-purge trashed records older than retention period.
     const purged = await purgeOldTrash();
-    // One-time migration: backfill ref books from existing records.
-    // Only runs if the flag is unset (i.e. before this version of the app).
-    // Without this, courses/enterprises/instructors that exist in records but not
-    // in refs would silently vanish from autocomplete suggestions when we switched
-    // suggestions to "refs only" mode.
-    let backfilled = 0;
-    let backfillFlagJustSet = false;
-    if (!db.refsBackfilled) {
-      backfilled = backfillRefBooksFromRecords();
-      db.refsBackfilled = true;
-      backfillFlagJustSet = true;
-    }
-    // One-time normalization migration (v60+). Collapses case/whitespace duplicates that
-    // accumulated before normName/dedupByNormKey were enforced at every entry point.
-    // Touches cloud (PATCHes records) so we set the flag eagerly to make it idempotent
-    // even if a later step fails — re-running on subsequent loads would create empty
-    // backups for no reason.
-    let normalizedCount = 0;
-    let normalizeFlagJustSet = false;
-    if (!db.refsNormalized) {
-      try {
-        normalizedCount = await migrateNormalizeRefs();
-      } catch (e) {
-        console.error('Normalize migration failed:', e);
-        toast('Ошибка нормализации справочников: ' + e.message, 'error');
-      }
-      db.refsNormalized = true;
-      normalizeFlagJustSet = true;
-    }
     baseSnapshot = cloneDB(db);
     lastFingerprint = null; // set just below from the server, so the cache/poll baseline matches the data we loaded
     try { lastFingerprint = await fetchFingerprint(); } catch (e) { lastFingerprint = null; }
@@ -130,14 +59,8 @@ async function loadDB() {
     document.getElementById('saveBtn').disabled = true;
     refreshAll();
     // If we changed anything during load, persist it back silently
-    if (purged > 0 || backfilled > 0 || backfillFlagJustSet || migratedRecords > 0 || migrationFlagJustSet || normalizedCount > 0 || normalizeFlagJustSet) {
-      if (purged > 0) console.log(`Auto-purged ${purged} old trashed records`);
-      if (backfilled > 0) console.log(`Backfilled ${backfilled} entries into ref books`);
-      if (normalizedCount > 0) {
-        console.log(`Normalized ${normalizedCount} duplicate ref entries`);
-        toast(`Справочники: схлопнуто дублей: ${normalizedCount}`, 'success');
-      }
-      if (migratedRecords > 0) toast(`Миграция: ${migratedRecords} записей перенесено в новую таблицу`, 'success');
+    if (purged > 0) {
+      console.log(`Auto-purged ${purged} old trashed records`);
       isDirty = true;
       document.getElementById('saveBtn').disabled = false;
       setTimeout(() => saveDB({ silent: true }), 100);
@@ -152,153 +75,6 @@ async function loadDB() {
   } finally {
     isLoading = false;
   }
-}
-
-// One-time migration helper: scan records for distinct courses/enterprises/instructors,
-// add any that are missing from db.customCourses / db.customEnterprises / db.instructors.
-// Returns total number of new entries added.
-function backfillRefBooksFromRecords() {
-  if (!db.customCourses)     db.customCourses = [];
-  if (!db.customEnterprises) db.customEnterprises = [];
-  if (!db.instructors)       db.instructors = [];
-
-  const recs = db.records || [];
-  let added = 0;
-
-  // Dedup by normalized key (collapsed whitespace + lowercase). Without this, records
-  // with " Стропальщик" added themselves alongside an existing "Стропальщик" in the
-  // ref book — exactly the source of the "ghost duplicates" §3.4 of the v58 review
-  // couldn't find a root cause for.
-  const courses = new Set(db.customCourses.map(normKey));
-  const ents    = new Set(db.customEnterprises.map(normKey));
-  const instrs  = new Set(db.instructors.map(normKey));
-
-  recs.forEach(r => {
-    const c = normName(r.course);
-    const e = normName(r.enterprise);
-    const i = normName(r.instructor);
-    if (c && !courses.has(c.toLowerCase())) {
-      db.customCourses.push(c); courses.add(c.toLowerCase()); added++;
-    }
-    if (e && !ents.has(e.toLowerCase())) {
-      db.customEnterprises.push(e); ents.add(e.toLowerCase()); added++;
-    }
-    if (i && !instrs.has(i.toLowerCase())) {
-      db.instructors.push(i); instrs.add(i.toLowerCase()); added++;
-    }
-  });
-  return added;
-}
-
-// One-time migration: collapse case/whitespace duplicates that accumulated before
-// normalization was enforced at every entry point (v60+).
-//
-// Walks customCourses / customEnterprises / instructors. For each group of entries
-// that share normKey() (e.g. "Стропальщик", " Стропальщик", "стропальщик"), picks
-// the longest/first-seen as canonical and PATCHes records.course / records.enterprise
-// / records.instructor in the cloud to the canonical name. Local db.records is
-// updated in sync.
-//
-// Enterprise rename PATCHes are unscoped (shared across tools) — same as
-// _renameEnterpriseImpl. Course/instructor PATCHes are scoped to currentTool.
-//
-// Creates a 'before-normalize' backup first so a botched migration is reversible.
-// Returns the number of duplicate entries collapsed (cosmetic, for logging).
-async function migrateNormalizeRefs() {
-  // Find duplicate groups in a list. Returns array of { canonical, aliases[] }.
-  const findDupes = (arr) => {
-    const groups = new Map(); // key -> { entries: [original strings] }
-    (arr || []).forEach(v => {
-      const norm = normName(v);
-      if (!norm) return;
-      const key = norm.toLowerCase();
-      if (!groups.has(key)) groups.set(key, { entries: [] });
-      groups.get(key).entries.push(v);
-    });
-    const out = [];
-    for (const { entries } of groups.values()) {
-      // Pick first entry whose normName matches the entry as-is (already normalized).
-      // If none, pick the first non-empty entry and use its normName as canonical.
-      let canonical = entries.find(e => e === normName(e));
-      if (!canonical) canonical = normName(entries[0]);
-      const aliases = entries.filter(e => e !== canonical);
-      if (aliases.length) out.push({ canonical, aliases });
-    }
-    return out;
-  };
-
-  const courseDupes = findDupes(db.customCourses);
-  const entDupes    = findDupes(db.customEnterprises);
-  const instrDupes  = findDupes(db.instructors);
-
-  const totalDupes = courseDupes.length + entDupes.length + instrDupes.length;
-  if (totalDupes === 0) return 0;
-
-  // Safety net before mutating cloud data
-  try { await createBackup('before-normalize'); }
-  catch (e) { console.warn('Pre-normalize backup failed, continuing anyway:', e.message); }
-
-  let collapsed = 0;
-
-  // Helper: rewrite alias -> canonical in cloud (PATCH records) and locally.
-  // `scoped`: pass false for enterprises (shared across tools), true otherwise.
-  const rewrite = async (column, canonical, aliases, scoped) => {
-    for (const alias of aliases) {
-      if (alias === canonical) continue;
-      try {
-        await updateRecordsByField(column, alias, canonical, { scoped });
-      } catch (e) {
-        console.warn(`Normalize: failed to PATCH ${column}="${alias}" → "${canonical}":`, e.message);
-        // Continue with others — partial cleanup is better than aborting.
-      }
-      // Mirror locally (works on the camelCase JS field, not snake_case)
-      const jsField = column === 'tab_number' ? 'tabNumber' :
-                      column === 'full_name'  ? 'fullName'  :
-                      column;
-      db.records.forEach(r => { if (r[jsField] === alias) r[jsField] = canonical; });
-      collapsed++;
-    }
-  };
-
-  for (const { canonical, aliases } of courseDupes) {
-    await rewrite('course', canonical, aliases, true);
-    // Migrate QR mapping if it lived under an alias
-    if (db.courseQRs) {
-      for (const alias of aliases) {
-        if (db.courseQRs[alias] && !db.courseQRs[canonical]) db.courseQRs[canonical] = db.courseQRs[alias];
-        delete db.courseQRs[alias];
-      }
-    }
-    // Migrate group memberships
-    if (db.courseGroups) {
-      Object.keys(db.courseGroups).forEach(g => {
-        db.courseGroups[g] = db.courseGroups[g].map(m => aliases.includes(m) ? canonical : m);
-        // Dedup after substitution
-        db.courseGroups[g] = [...new Set(db.courseGroups[g])];
-      });
-    }
-  }
-  for (const { canonical, aliases } of entDupes) {
-    await rewrite('enterprise', canonical, aliases, false);
-  }
-  for (const { canonical, aliases } of instrDupes) {
-    await rewrite('instructor', canonical, aliases, true);
-    // hiddenInstructors flag migrates with the name
-    if (db.hiddenInstructors) {
-      for (const alias of aliases) {
-        if (db.hiddenInstructors[alias]) db.hiddenInstructors[canonical] = true;
-        delete db.hiddenInstructors[alias];
-      }
-    }
-  }
-
-  // Finally, dedup the ref-book arrays themselves
-  db.customCourses     = dedupByNormKey(db.customCourses);
-  db.customEnterprises = dedupByNormKey(db.customEnterprises);
-  db.instructors       = dedupByNormKey(db.instructors);
-  syncBaseSnapshotRecords();
-
-  return collapsed;
 }
 
 // Smart merge: combine cloud version with our local changes since baseSnapshot.

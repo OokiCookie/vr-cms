@@ -225,7 +225,7 @@ function normName(s) {
 }
 
 // Key for case-insensitive duplicate detection. Used inside addRefCourse/Enterprise/Instructor
-// and in the one-time normalization migration. Whitespace already collapsed by normName.
+// Whitespace already collapsed by normName.
 function normKey(s) {
   return normName(s).toLowerCase();
 }
