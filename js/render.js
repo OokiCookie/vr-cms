@@ -578,12 +578,12 @@ function renderRecentInput() {
     <tr>
       <td class="mono" style="color:var(--text3)">${active.length - i}</td>
       <td class="mono">${formatDate(r.date)}</td>
-      <td class="mono">${r.tabNumber}</td>
-      <td>${r.fullName}</td>
-      <td>${r.enterprise}</td>
-      <td>${r.course}</td>
+      <td class="mono">${escapeHTML(r.tabNumber)}</td>
+      <td>${escapeHTML(r.fullName)}</td>
+      <td>${escapeHTML(r.enterprise)}</td>
+      <td>${escapeHTML(r.course)}</td>
       <td>${renderProgress(r.completion)}</td>
-      <td class="mono" style="font-size:11px">${r.instructor||'—'}</td>
+      <td class="mono" style="font-size:11px">${escapeHTML(r.instructor||'—')}</td>
       <td><button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}')"><i class="ti ti-x"></i></button></td>
     </tr>`).join('');
 }
