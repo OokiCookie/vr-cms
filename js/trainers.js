@@ -135,7 +135,7 @@ async function loadHistory() {
       `${SUPABASE_URL}/rest/v1/audit_log?select=action,summary,created_at,tool_type&${filter}&order=created_at.desc&limit=500`,
       { headers: SB_HEADERS }
     );
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + escapeHTML(await res.text()));
     historyCache = await res.json();
     renderHistory();
   } catch(e) {
