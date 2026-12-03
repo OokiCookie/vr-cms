@@ -71,6 +71,7 @@ async function switchTool(tool) {
   }
   const wasInSummary = summaryMode;
   summaryMode = false;
+  localStorage.removeItem('vr_summary_mode');
   summaryRecords = [];
   applySummaryModeUI(); // unhide tabs, restore admin gear etc.
   // If we're returning to the SAME tool we were on before summary mode, we don't need
@@ -131,6 +132,7 @@ async function enterSummaryMode() {
     try { await saveDB({ silent: true }); } catch (e) { console.warn('Pre-summary save failed:', e); }
   }
   summaryMode = true;
+  localStorage.setItem('vr_summary_mode', '1');
   if (typeof selectedTrainer !== 'undefined') selectedTrainer = null;
   updateToolSwitcherUI();
   applySummaryModeUI();
@@ -266,6 +268,9 @@ async function startApp() {
 
   // Background poll: pull cloud changes from coworkers every POLL_INTERVAL ms
   pollTimer = setInterval(backgroundPoll, POLL_INTERVAL);
+
+  // Reopen summary if the page was reloaded while it was open
+  if (localStorage.getItem('vr_summary_mode') === '1') await enterSummaryMode();
 
   // One-time housekeeping: purge audit log entries older than retention period
   purgeOldAudit();
