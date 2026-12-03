@@ -76,6 +76,9 @@
   <div class="nav-tab" onclick="switchTab('trainers', this)">
     <i class="ti ti-user-circle"></i> Тренеры <span class="tab-count" id="trainersCount">0</span>
   </div>
+  <div class="nav-tab" onclick="switchTab('calendar', this)">
+    <i class="ti ti-calendar"></i> Календарь
+  </div>
   <div class="nav-tab" onclick="switchTab('qrcourses', this)">
     <i class="ti ti-qrcode"></i> QR курсов
   </div>
@@ -367,6 +370,20 @@
   </div>
 
   <!-- TRAINERS TAB -->
+  <!-- CALENDAR TAB -->
+  <div class="tab-pane" id="tab-calendar">
+    <div class="section-header">
+      <div class="section-title" id="calTitle">Календарь</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(-1)" title="Предыдущий месяц"><i class="ti ti-chevron-left"></i></button>
+        <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(0)">Сегодня</button>
+        <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(1)" title="Следующий месяц"><i class="ti ti-chevron-right"></i></button>
+      </div>
+    </div>
+    <div class="cal-legend" id="calLegend"></div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
   <div class="tab-pane" id="tab-trainers">
     <div class="section-header">
       <div class="section-title">Тренеры</div>
@@ -657,6 +674,17 @@
   </div>
 </div>
 
+<!-- CALENDAR DAY (before #modalOverlay so the delete confirmation opens on top) -->
+<div class="modal-overlay" id="calDayOverlay" onclick="if(event.target===this)closeCalendarDay()">
+  <div class="modal" style="width:560px;max-height:90vh;overflow:auto">
+    <h2 id="calDayTitle"></h2>
+    <div id="calDayBody"></div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeCalendarDay()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal">
@@ -871,6 +899,7 @@
 <script src="js/audit.js"></script>
 <script src="js/backups.js"></script>
 <script src="js/trainers.js"></script>
+<script src="js/calendar.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/tools.js"></script>

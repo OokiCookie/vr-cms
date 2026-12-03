@@ -344,6 +344,7 @@ function renderTrainerDetail() {
     <div class="trainer-header">
       <div>
         <div class="trainer-name">${escapeHTML(selectedTrainer)}</div>
+        <button class="btn btn-secondary btn-sm pdf-hide" onclick="editTrainerInitials()" title="Метка тренера в календаре" style="margin:4px 0">Метка в календаре: <strong>${escapeHTML(trainerInitials(selectedTrainer))}</strong></button>
         <div class="trainer-stats">
           <div class="trainer-stat">Всего обучений: <strong id="t_totalCount">—</strong></div>
           ${toolBreakdownChips}

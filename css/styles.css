@@ -924,3 +924,25 @@ select option { background: var(--card2); }
   #chartCourses > div, #t_topCourses > div { padding-top: 4px !important; padding-bottom: 4px !important; }
 }
 /* @page rule is set dynamically via <style id="pdfPageStyle"> when user picks orientation */
+/* CALENDAR */
+.cal-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 12px; color: var(--text2); }
+.cal-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.cal-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; padding: 4px 6px; }
+.cal-cell { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); min-height: 92px; padding: 6px; cursor: pointer; }
+.cal-cell:hover { border-color: var(--blue); }
+.cal-empty { background: transparent; border: none; cursor: default; }
+.cal-weekend { background: var(--card2); }
+.cal-today { border-color: var(--blue); box-shadow: var(--shadow-focus); }
+.cal-daynum { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+.cal-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.cal-chip { color: #fff; font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; line-height: 16px; }
+.cal-more { font-size: 11px; color: var(--text2); padding: 1px 3px; }
+.cal-day-section { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin: 14px 0 6px; }
+.cal-day-row { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 13px; }
+.cal-day-note { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.cal-day-empty { font-size: 12px; color: var(--text3); }
+.cal-day-form { display: flex; flex-direction: column; gap: 8px; }
+.cal-day-form select, .cal-day-form input { background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius2); padding: 8px 10px; font-size: 13px; font-family: var(--sans); color: var(--text); }
+@media (max-width: 600px) { .cal-cell { min-height: 64px; padding: 3px; } .cal-chip { font-size: 10px; padding: 0 3px; } }

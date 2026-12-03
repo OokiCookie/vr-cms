@@ -211,7 +211,7 @@ function applySummaryModeUI() {
 // If summary mode hides the currently-active tab, switch to dashboard.
 function ensureSummaryAllowedTabActive() {
   if (!summaryMode) return;
-  const allowed = new Set(['dashboard', 'trainers', 'refs', 'export', 'history']);
+  const allowed = new Set(['dashboard', 'trainers', 'calendar', 'refs', 'export', 'history']);
   const activePane = document.querySelector('.tab-pane.active');
   const activeId = activePane ? activePane.id.replace('tab-', '') : '';
   if (!allowed.has(activeId)) {
@@ -263,6 +263,7 @@ async function startApp() {
     return;
   }
   await loadDB();
+  loadTrainerLabels();
 
   // Background poll: pull cloud changes from coworkers every POLL_INTERVAL ms
   pollTimer = setInterval(backgroundPoll, POLL_INTERVAL);
