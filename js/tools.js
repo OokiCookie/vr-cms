@@ -76,7 +76,8 @@ async function switchTool(tool) {
   applySummaryModeUI(); // unhide tabs, restore admin gear etc.
   // If we're returning to the SAME tool we were on before summary mode, we don't need
   // to reload from the network — db.records was preserved untouched.
-  if (wasInSummary && tool === currentTool) {
+  // baseSnapshot is null if the page was opened straight into summary (tool not loaded yet).
+  if (wasInSummary && tool === currentTool && baseSnapshot) {
     updateToolSwitcherUI();
     refreshAll();
     setFileStatus('green', 'Сохранено'); // clear the "Общая сводка" label left by summary mode
@@ -264,13 +265,14 @@ async function startApp() {
     toast('Откройте HTML в редакторе и впишите ваши SUPABASE_URL и SUPABASE_KEY', 'error');
     return;
   }
-  await loadDB();
-
-  // Background poll: pull cloud changes from coworkers every POLL_INTERVAL ms
-  pollTimer = setInterval(backgroundPoll, POLL_INTERVAL);
-
-  // Reopen summary if the page was reloaded while it was open
-  if (localStorage.getItem('vr_summary_mode') === '1') await enterSummaryMode();
+  if (localStorage.getItem('vr_summary_mode') === '1') {
+    // Page was reloaded in summary: open it directly. The tool's data loads on first switch.
+    await enterSummaryMode();
+  } else {
+    await loadDB();
+    // Background poll: pull cloud changes from coworkers every POLL_INTERVAL ms
+    pollTimer = setInterval(backgroundPoll, POLL_INTERVAL);
+  }
 
   // One-time housekeeping: purge audit log entries older than retention period
   purgeOldAudit();
