@@ -44,6 +44,7 @@ async function addRecord() {
   }
   // 2. Local state — keep in sync with cloud
   db.records.push(record);
+  logRecordChanges();
   syncBaseSnapshotRecords();
   // Note: we don't markDirty() for record changes anymore — they sync directly to the records
   // table. Only ref/group/QR changes flip isDirty (they live in db_state).
@@ -66,6 +67,7 @@ async function deleteRecord(id) {
   }
   rec.deleted = true;
   rec.deletedAt = deletedAt;
+  logRecordChanges();
   syncBaseSnapshotRecords();
   refreshAll();
   toast('Запись перемещена в корзину', 'success');
@@ -87,6 +89,7 @@ function deleteSelected() {
       if (selectedIds.has(r.id)) { r.deleted = true; r.deletedAt = now; }
     });
     selectedIds.clear();
+    logRecordChanges();
     syncBaseSnapshotRecords();
     refreshAll();
     closeModal();
@@ -151,6 +154,7 @@ async function saveEditRecord() {
   }
 
   Object.assign(rec, patch);
+  logRecordChanges();
   syncBaseSnapshotRecords();
   updateAutocompleteLists();
   refreshAll();
@@ -510,6 +514,7 @@ function saveGroup() {
   insertRecordsBatch(newRecords)
     .then(() => {
       db.records.push(...newRecords);
+      logRecordChanges();
       syncBaseSnapshotRecords();
       updateAutocompleteLists();
       refreshAll();

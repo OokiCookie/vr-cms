@@ -254,6 +254,7 @@ function importJSON(event) {
         await insertRecordsBatch(newRecs.slice(i, i + CHUNK));
       }
       db.records.push(...newRecs);
+      logRecordChanges();
       syncBaseSnapshotRecords();
 
       // If the imported JSON has refs/groups/QRs/instructors, merge them into local state
@@ -431,6 +432,7 @@ function importExcel(event) {
             await insertRecordsBatch(addedRecords.slice(i, i + CHUNK));
           }
           db.records.push(...addedRecords);
+          logRecordChanges();
           syncBaseSnapshotRecords();
           // Extend ref books with any new entities from the imported records, dedup by
           // normalized key so case/whitespace variants don't pollute the lists. Marks

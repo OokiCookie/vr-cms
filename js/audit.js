@@ -77,6 +77,14 @@ function computeAuditEvents(base, current) {
   return events;
 }
 
+// Record changes go straight to the `records` table and then reset baseSnapshot.records,
+// so the diff in saveDB never sees them. Call this right BEFORE syncBaseSnapshotRecords()
+// in user actions: baseSnapshot still holds the pre-action records at that point.
+function logRecordChanges() {
+  if (!baseSnapshot) return;
+  logAuditEvents(computeAuditEvents({ records: baseSnapshot.records }, { records: db.records }));
+}
+
 // Push an audit event to Supabase. Called after each successful save.
 async function logAuditEvents(events) {
   if (!events || !events.length) return;

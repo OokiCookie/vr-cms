@@ -82,6 +82,7 @@ async function restoreFromTrash(id) {
   }
   delete rec.deleted;
   delete rec.deletedAt;
+  logRecordChanges();
   syncBaseSnapshotRecords();
   refreshAll();
   toast('Запись восстановлена', 'success');
@@ -96,6 +97,7 @@ function purgeFromTrash(id) {
       return;
     }
     db.records = db.records.filter(r => r.id !== id);
+    logRecordChanges();
     syncBaseSnapshotRecords();
     refreshAll();
     closeModal();
@@ -131,6 +133,7 @@ function restoreAllTrash() {
       db.records.forEach(r => {
         if (successSet.has(r.id)) { delete r.deleted; delete r.deletedAt; }
       });
+      logRecordChanges();
       syncBaseSnapshotRecords();
     }
     refreshAll(); closeModal();
@@ -153,6 +156,7 @@ function emptyTrash() {
       return;
     }
     db.records = db.records.filter(r => !r.deleted);
+    logRecordChanges();
     syncBaseSnapshotRecords();
     refreshAll(); closeModal();
     toast(`Удалено навсегда: ${trashed.length}`, 'success');

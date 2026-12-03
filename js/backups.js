@@ -316,6 +316,7 @@ async function confirmClearDB() {
     return;
   }
   db.records = [];
+  logRecordChanges();
   syncBaseSnapshotRecords();
   refreshAll();
   closeClearDBModal();
