@@ -7,7 +7,7 @@ create table if not exists activities (
   date        date not null,          -- начало периода
   date_to     date,                   -- конец периода (для одного дня равен date)
   instructor  text not null,
-  kind        text not null,          -- dev | household | methodology | other | absence
+  kind        text not null,          -- dev | household | other | absence
   note        text,
   deleted     boolean not null default false,
   created_at  timestamptz not null default now(),

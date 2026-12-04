@@ -8,7 +8,6 @@ const ACTIVITY_KINDS = {
   training:    { label: 'Обучение',             color: '#3b82f6' },
   dev:         { label: 'Разработка',           color: '#16a34a' },
   household:   { label: 'Хозяйственные работы', color: '#ca8a04' },
-  methodology: { label: 'Помощь методологам',   color: '#8b5cf6' },
   other:       { label: 'Прочее',               color: '#6b7280' },
   absence:     { label: 'Отсутствие',           color: '#dc2626' }
 };
@@ -48,6 +47,8 @@ async function loadCalendarData() {
       { headers: SB_HEADERS });
     if (!res.ok) throw new Error(await res.text());
     calActivities = await res.json();
+    // «Помощь методологам» was dropped as a duplicate of «Разработка»: show old entries as dev.
+    calActivities.forEach(a => { if (a.kind === 'methodology') a.kind = 'dev'; });
   } catch (e) {
     calActivities = [];
     toast('Не удалось загрузить календарь: ' + e.message, 'error');
