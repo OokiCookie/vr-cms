@@ -44,7 +44,7 @@ async function loadCalendarData() {
   const to = calDateStr(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0));
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/activities?select=*&deleted=eq.false&date=gte.${from}&date=lte.${to}&order=created_at`,
+      `${SUPABASE_URL}/rest/v1/activities?select=*&deleted=eq.false&date=lte.${to}&date_to=gte.${from}&order=created_at`,
       { headers: SB_HEADERS });
     if (!res.ok) throw new Error(await res.text());
     calActivities = await res.json();
@@ -77,6 +77,13 @@ function calVisibleActivities() {
   return calActivities.filter(a => names.has(a.instructor));
 }
 
+// All 'YYYY-MM-DD' days of an activity's period (date..date_to)
+function calActivityDays(a) {
+  const days = [];
+  for (let d = new Date(a.date + 'T00:00'); calDateStr(d) <= a.date_to; d.setDate(d.getDate() + 1)) days.push(calDateStr(d));
+  return days;
+}
+
 function calVisibleRecords() {
   const names = calTrainerNames();
   return activeRecordsForView().filter(r => r.date && names.has((r.instructor || '').trim()));
@@ -90,7 +97,7 @@ function calChipsByDate() {
     if (!list.some(c => c.name === name && c.kind === kind)) list.push({ name, kind });
   };
   calVisibleRecords().forEach(r => add(r.date, r.instructor.trim(), 'training'));
-  calVisibleActivities().forEach(a => add(a.date, a.instructor, a.kind));
+  calVisibleActivities().forEach(a => calActivityDays(a).forEach(d => add(d, a.instructor, a.kind)));
   Object.values(map).forEach(list => list.sort((a, b) =>
     a.name.localeCompare(b.name, 'ru') || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)));
   return map;
@@ -129,11 +136,10 @@ function renderCalendar() {
 
 function openCalendarDay(date) {
   calSelectedDate = date;
-  calEditId = null;
   renderCalendarDay();
   document.getElementById('calDayOverlay').classList.add('open');
 }
-function closeCalendarDay() { document.getElementById('calDayOverlay').classList.remove('open'); }
+function closeCalendarDay() { calSelectedDate = null; document.getElementById('calDayOverlay').classList.remove('open'); }
 
 function renderCalendarDay() {
   const date = calSelectedDate;
@@ -150,43 +156,53 @@ function renderCalendarDay() {
     `<div class="cal-day-row">${calChip(name, 'training')}<div><strong>${escapeHTML(name)}</strong>: ${t.total} чел.
       <div class="cal-day-note">${Object.entries(t.courses).map(([c, n]) => `${escapeHTML(c)}: ${n}`).join('; ')}</div></div></div>`).join('');
 
-  const acts = calVisibleActivities().filter(a => a.date === date)
+  const acts = calVisibleActivities().filter(a => a.date <= date && date <= a.date_to)
     .sort((a, b) => a.instructor.localeCompare(b.instructor, 'ru'));
   const works = acts.map(a => `<div class="cal-day-row">${calChip(a.instructor, a.kind)}
       <div style="flex:1"><strong>${escapeHTML(a.instructor)}</strong>: ${(ACTIVITY_KINDS[a.kind] || ACTIVITY_KINDS.other).label}
+        ${a.date !== a.date_to ? `<div class="cal-day-note">${calPeriodText(a)}</div>` : ''}
         ${a.note ? `<div class="cal-day-note">${escapeHTML(a.note)}</div>` : ''}</div>
-      <button class="trainer-row-icon" title="Изменить" onclick="editCalendarActivity('${a.id}')"><i class="ti ti-pencil"></i></button>
+      <button class="trainer-row-icon" title="Изменить" onclick="openCalendarForm('${a.id}')"><i class="ti ti-pencil"></i></button>
       <button class="trainer-row-icon" title="Удалить" onclick="deleteCalendarActivity('${a.id}')"><i class="ti ti-trash"></i></button>
     </div>`).join('');
-
-  const editing = calEditId ? calActivities.find(a => a.id === calEditId) : null;
-  const names = [...calTrainerNames()].sort((a, b) => a.localeCompare(b, 'ru'));
-  const opt = (v, label, sel) => `<option value="${escapeHTML(v)}"${sel ? ' selected' : ''}>${escapeHTML(label)}</option>`;
 
   document.getElementById('calDayBody').innerHTML = `
     <div class="cal-day-section">Обучения</div>
     ${trainings || '<div class="cal-day-empty">Нет обучений</div>'}
     <div class="cal-day-section">Прочие работы</div>
-    ${works || '<div class="cal-day-empty">Нет записей</div>'}
-    <div class="cal-day-section">${editing ? 'Изменить запись' : 'Добавить работу'}</div>
+    ${works || '<div class="cal-day-empty">Нет записей</div>'}`;
+}
+
+// Add (no id) or edit (id) form. Opens on top of the day window when called from it.
+function openCalendarForm(id) {
+  calEditId = id || null;
+  const editing = calEditId ? calActivities.find(a => a.id === calEditId) : null;
+  const names = [...calTrainerNames()].sort((a, b) => a.localeCompare(b, 'ru'));
+  const opt = (v, label, sel) => `<option value="${escapeHTML(v)}"${sel ? ' selected' : ''}>${escapeHTML(label)}</option>`;
+  const today = calDateStr(new Date());
+  document.getElementById('calFormTitle').textContent = editing ? 'Изменить запись' : 'Добавить работу';
+  document.getElementById('calFormBody').innerHTML = `
     <div class="cal-day-form">
       <select id="cal_trainer">${opt('', 'Тренер…', !editing)}${names.map(n => opt(n, n, editing?.instructor === n)).join('')}</select>
       <select id="cal_kind">${KIND_ORDER.filter(k => k !== 'training').map(k => opt(k, ACTIVITY_KINDS[k].label, (editing?.kind || 'dev') === k)).join('')}</select>
-      <input type="text" id="cal_note" placeholder="Комментарий (необязательно)" value="${escapeHTML(editing?.note || '')}">
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        ${editing ? '<button class="btn btn-secondary" onclick="calEditId=null;renderCalendarDay()">Отмена</button>' : ''}
-        <button class="btn btn-primary" onclick="saveCalendarActivity()">${editing ? 'Сохранить' : 'Добавить'}</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label style="font-size:12px;color:var(--text2)">С</label>
+        <input type="date" id="cal_from" value="${editing?.date || today}" onchange="const t=document.getElementById('cal_to');if(t.value<this.value)t.value=this.value" style="flex:1">
+        <label style="font-size:12px;color:var(--text2)">по</label>
+        <input type="date" id="cal_to" value="${editing?.date_to || today}" style="flex:1">
       </div>
+      <input type="text" id="cal_note" placeholder="Комментарий (необязательно)" value="${escapeHTML(editing?.note || '')}">
     </div>`;
+  document.getElementById('calFormOverlay').classList.add('open');
 }
+function closeCalendarForm() { document.getElementById('calFormOverlay').classList.remove('open'); }
 
-function editCalendarActivity(id) {
-  calEditId = id;
-  renderCalendarDay();
+function calPeriodText(a) {
+  return a.date === a.date_to ? formatDate(a.date) : `${formatDate(a.date)} - ${formatDate(a.date_to)}`;
 }
 
 function calActivityText(a) {
-  return `Календарь: ${a.instructor}, ${formatDate(a.date)}, ${ACTIVITY_KINDS[a.kind].label}${a.note ? ' (' + a.note + ')' : ''}`;
+  return `Календарь: ${a.instructor}, ${calPeriodText(a)}, ${ACTIVITY_KINDS[a.kind].label}${a.note ? ' (' + a.note + ')' : ''}`;
 }
 
 async function calRequest(url, method, body) {
@@ -200,8 +216,11 @@ async function saveCalendarActivity() {
   const instructor = document.getElementById('cal_trainer').value;
   const kind = document.getElementById('cal_kind').value;
   const note = document.getElementById('cal_note').value.trim() || null;
+  const date = document.getElementById('cal_from').value;
+  const date_to = document.getElementById('cal_to').value;
   if (!instructor) { toast('Выберите тренера', 'error'); return; }
-  const row = { date: calSelectedDate, instructor, kind, note };
+  if (!date || !date_to || date_to < date) { toast('Проверьте даты периода', 'error'); return; }
+  const row = { date, date_to, instructor, kind, note };
   try {
     if (calEditId) {
       await calRequest(`${SUPABASE_URL}/rest/v1/activities?id=eq.${calEditId}`, 'PATCH', { ...row, updated_at: new Date().toISOString() });
@@ -212,9 +231,10 @@ async function saveCalendarActivity() {
     }
   } catch (e) { toast('Не удалось сохранить: ' + e.message, 'error'); return; }
   calEditId = null;
+  closeCalendarForm();
   await loadCalendarData();
   renderCalendar();
-  renderCalendarDay();
+  if (calSelectedDate) renderCalendarDay();
   toast('Сохранено');
 }
 
@@ -227,7 +247,6 @@ function deleteCalendarActivity(id) {
       await calRequest(`${SUPABASE_URL}/rest/v1/activities?id=eq.${id}`, 'PATCH', { deleted: true, updated_at: new Date().toISOString() });
       logAuditEvents([{ action: 'delete', summary: 'Удалено. ' + calActivityText(a) }]);
     } catch (e) { toast('Не удалось удалить: ' + e.message, 'error'); return; }
-    if (calEditId === id) calEditId = null;
     await loadCalendarData();
     renderCalendar();
     renderCalendarDay();

@@ -82,11 +82,13 @@
   <div class="nav-tab" onclick="switchTab('qrcourses', this)">
     <i class="ti ti-qrcode"></i> QR курсов
   </div>
+  <!-- Spacer: pushes Корзина and the admin gear to the right edge -->
+  <div style="flex:1"></div>
   <div class="nav-tab" onclick="switchTab('trash', this)">
     <i class="ti ti-trash"></i> Корзина <span class="tab-count" id="trashCount">0</span>
   </div>
   <!-- Admin entry — lives inside «Общая сводка». Shown only in summary mode (or while an admin pane is open); hidden in per-tool modes. -->
-  <div class="nav-tab" id="adminGearTab" onclick="switchTab('admin', this)" style="margin-left:auto;display:none;padding:13px 16px" title="Админка: Справочники, Экспорт, История">
+  <div class="nav-tab" id="adminGearTab" onclick="switchTab('admin', this)" style="display:none;padding:13px 16px" title="Админка: Справочники, Экспорт, История">
     <i class="ti ti-settings" style="font-size:18px"></i>
   </div>
 </div>
@@ -378,6 +380,7 @@
         <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(-1)" title="Предыдущий месяц"><i class="ti ti-chevron-left"></i></button>
         <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(0)">Сегодня</button>
         <button class="btn btn-secondary btn-sm" onclick="calShiftMonth(1)" title="Следующий месяц"><i class="ti ti-chevron-right"></i></button>
+        <button class="btn btn-primary btn-sm" onclick="openCalendarForm()"><i class="ti ti-plus"></i> Добавить</button>
       </div>
     </div>
     <div class="cal-legend" id="calLegend"></div>
@@ -681,6 +684,18 @@
     <div id="calDayBody"></div>
     <div class="modal-actions" style="margin-top:16px">
       <button class="btn btn-secondary" onclick="closeCalendarDay()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDAR ADD/EDIT FORM (after the day window so it opens on top of it) -->
+<div class="modal-overlay" id="calFormOverlay" onclick="if(event.target===this)closeCalendarForm()">
+  <div class="modal" style="width:480px">
+    <h2 id="calFormTitle"></h2>
+    <div id="calFormBody" style="margin:14px 0"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeCalendarForm()">Отмена</button>
+      <button class="btn btn-primary" onclick="saveCalendarActivity()">Сохранить</button>
     </div>
   </div>
 </div>

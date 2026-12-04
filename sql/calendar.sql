@@ -4,7 +4,8 @@
 
 create table if not exists activities (
   id          uuid primary key default gen_random_uuid(),
-  date        date not null,
+  date        date not null,          -- начало периода
+  date_to     date,                   -- конец периода (для одного дня равен date)
   instructor  text not null,
   kind        text not null,          -- dev | household | methodology | other | absence
   note        text,
@@ -13,6 +14,11 @@ create table if not exists activities (
   updated_at  timestamptz
 );
 create index if not exists activities_date_idx on activities (date);
+
+-- Для таблицы, созданной первой версией скрипта (без периода)
+alter table activities add column if not exists date_to date;
+update activities set date_to = date where date_to is null;
+alter table activities alter column date_to set not null;
 
 -- Свои инициалы тренера (запасной вариант, если автоматические совпадут)
 create table if not exists trainer_labels (
