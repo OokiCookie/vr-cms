@@ -67,18 +67,19 @@ async function calShiftMonth(delta) {
   await showCalendar();
 }
 
-// Trainers of the current view: summary = everyone; a tool = names in its records + its ref list.
+// Same list as the Trainers tab: trainers of the current view, hidden ones excluded.
 function calTrainerNames() {
-  const names = new Set(activeRecordsForView().map(r => (r.instructor || '').trim()).filter(Boolean));
-  if (!summaryMode) (db.instructors || []).forEach(n => names.add(n));
-  else calActivities.forEach(a => names.add(a.instructor));
-  return names;
+  return new Set(getAllTrainers().map(([name]) => name));
 }
 
 function calVisibleActivities() {
-  if (summaryMode) return calActivities;
   const names = calTrainerNames();
   return calActivities.filter(a => names.has(a.instructor));
+}
+
+function calVisibleRecords() {
+  const names = calTrainerNames();
+  return activeRecordsForView().filter(r => r.date && names.has((r.instructor || '').trim()));
 }
 
 // { 'YYYY-MM-DD': [{name, kind}] } sorted by name, then kind order
@@ -88,10 +89,7 @@ function calChipsByDate() {
     const list = map[date] || (map[date] = []);
     if (!list.some(c => c.name === name && c.kind === kind)) list.push({ name, kind });
   };
-  activeRecordsForView().forEach(r => {
-    const name = (r.instructor || '').trim();
-    if (name && r.date) add(r.date, name, 'training');
-  });
+  calVisibleRecords().forEach(r => add(r.date, r.instructor.trim(), 'training'));
   calVisibleActivities().forEach(a => add(a.date, a.instructor, a.kind));
   Object.values(map).forEach(list => list.sort((a, b) =>
     a.name.localeCompare(b.name, 'ru') || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)));
@@ -143,7 +141,7 @@ function renderCalendarDay() {
 
   // Trainings: per trainer, count of people and per-course breakdown
   const byTrainer = {};
-  activeRecordsForView().filter(r => r.date === date && (r.instructor || '').trim()).forEach(r => {
+  calVisibleRecords().filter(r => r.date === date).forEach(r => {
     const t = byTrainer[r.instructor.trim()] || (byTrainer[r.instructor.trim()] = { total: 0, courses: {} });
     t.total++;
     t.courses[r.course || '—'] = (t.courses[r.course || '—'] || 0) + 1;
@@ -162,9 +160,7 @@ function renderCalendarDay() {
     </div>`).join('');
 
   const editing = calEditId ? calActivities.find(a => a.id === calEditId) : null;
-  const isHidden = summaryMode ? isInstructorHiddenSummary : isInstructorHidden;
-  const names = [...calTrainerNames()].filter(n => !isHidden(n) || n === editing?.instructor)
-    .sort((a, b) => a.localeCompare(b, 'ru'));
+  const names = [...calTrainerNames()].sort((a, b) => a.localeCompare(b, 'ru'));
   const opt = (v, label, sel) => `<option value="${escapeHTML(v)}"${sel ? ' selected' : ''}>${escapeHTML(label)}</option>`;
 
   document.getElementById('calDayBody').innerHTML = `
