@@ -12,7 +12,6 @@ const ACTIVITY_KINDS = {
   absence:     { label: 'Отсутствие',           color: '#dc2626' }
 };
 const KIND_ORDER = Object.keys(ACTIVITY_KINDS);
-const CAL_MAX_CHIPS = 6;
 
 let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let calActivities = [];   // non-deleted activities of the shown month
@@ -124,12 +123,10 @@ function renderCalendar() {
     const d = new Date(calMonth.getFullYear(), calMonth.getMonth(), day);
     const ds = calDateStr(d);
     const list = chips[ds] || [];
-    const shown = list.length > CAL_MAX_CHIPS ? list.slice(0, CAL_MAX_CHIPS - 1) : list;
-    const more = list.length - shown.length;
     const cls = ['cal-cell', d.getDay() === 0 || d.getDay() === 6 ? 'cal-weekend' : '', ds === today ? 'cal-today' : ''].join(' ');
     html += `<div class="${cls}" onclick="openCalendarDay('${ds}')">
       <div class="cal-daynum">${day}</div>
-      <div class="cal-chips">${shown.map(c => calChip(c.name, c.kind)).join('')}${more ? `<span class="cal-more">+${more}</span>` : ''}</div>
+      <div class="cal-chips">${list.map(c => calChip(c.name, c.kind)).join('')}</div>
     </div>`;
   }
   document.getElementById('calGrid').innerHTML = html;

@@ -938,7 +938,6 @@ select option { background: var(--card2); }
 .cal-daynum { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
 .cal-chips { display: flex; flex-wrap: wrap; gap: 3px; }
 .cal-chip { color: #fff; font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; line-height: 16px; }
-.cal-more { font-size: 11px; color: var(--text2); padding: 1px 3px; }
 .cal-day-section { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin: 14px 0 6px; }
 .cal-day-row { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 13px; }
 .cal-day-note { font-size: 12px; color: var(--text2); margin-top: 2px; }
