@@ -1,5 +1,5 @@
 /* ============================================================
-   NEW YEAR DECOR — snow, garland, baubles, santa hat, snow caps.
+   NEW YEAR DECOR — snow, garland, baubles, santa hat.
    Shown only while body has .ny-on (see js/newyear.js).
    ============================================================ */
 .ny-toggle {
@@ -46,14 +46,6 @@ body:not(.ny-on) .ny-decor { display: none; }
 .header-logo .logo-icon { position: relative; }
 .ny-hat { position: absolute; left: 8px; top: -15px; transform: rotate(18deg); pointer-events: none; }
 
-/* Snow caps on KPI cards */
-body.ny-on .kpi-card { position: relative; }
-body.ny-on .kpi-card::before {
-  content: ''; position: absolute; left: 6px; right: 6px; top: 0; height: 18px; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='18'%3E%3Cpath d='M0 5 Q45 1 90 5 L90 9 Q80 17 68 11 Q58 16 47 10 Q36 18 24 11 Q12 16 0 9 Z' fill='%23ffffff' stroke='%23cfd8ea' stroke-width='1'/%3E%3C/svg%3E") repeat-x;
-  filter: drop-shadow(0 1px 1px rgba(70,90,150,.15));
-}
-
 @media print {
-  .ny-toggle, .ny-decor, body.ny-on .kpi-card::before { display: none !important; }
+  .ny-toggle, .ny-decor { display: none !important; }
 }
