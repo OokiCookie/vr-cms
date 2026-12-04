@@ -14,6 +14,7 @@ const ACTIVITY_KINDS = {
 const KIND_ORDER = Object.keys(ACTIVITY_KINDS);
 
 let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+const CAL_MAX_ROWS = 3;
 let calActivities = [];   // non-deleted activities of the shown month
 let trainerLabels = {};   // { name: initials } — custom overrides
 let calSelectedDate = null;
@@ -130,7 +131,33 @@ function renderCalendar() {
     </div>`;
   }
   document.getElementById('calGrid').innerHTML = html;
+  fitCalChips();
 }
+
+// Keep at most CAL_MAX_ROWS rows of chips per day; the rest fold into "+N".
+// How many chips fit in a row depends on the cell width, so this runs after layout.
+function fitCalChips() {
+  document.querySelectorAll('#calGrid .cal-chips').forEach(box => {
+    const chips = [...box.children];
+    const rows = [...new Set(chips.map(c => c.offsetTop))];
+    if (rows.length <= CAL_MAX_ROWS) return;
+    const lastRow = rows[CAL_MAX_ROWS - 1];
+    const visible = chips.filter(c => c.offsetTop <= lastRow);
+    chips.slice(visible.length).forEach(c => { c.style.display = 'none'; });
+    const more = document.createElement('span');
+    more.className = 'cal-more';
+    box.appendChild(more);
+    more.textContent = '+' + (chips.length - visible.length);
+    while (more.offsetTop > lastRow && visible.length) { // "+N" itself must fit in the last row
+      visible.pop().style.display = 'none';
+      more.textContent = '+' + (chips.length - visible.length);
+    }
+  });
+}
+// Chips per row change with the window width: redraw to refit.
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-calendar').classList.contains('active')) renderCalendar();
+});
 
 function openCalendarDay(date) {
   calSelectedDate = date;
