@@ -1,0 +1,59 @@
+/* ============================================================
+   NEW YEAR DECOR — snow, garland, baubles, santa hat, snow caps.
+   Shown only while body has .ny-on (see js/newyear.js).
+   ============================================================ */
+.ny-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 10px 0 12px;
+  border: 1px solid var(--border2); border-radius: var(--radius2);
+  background: var(--bg2); color: var(--text2);
+  font: 500 13px var(--sans); cursor: pointer;
+}
+.ny-toggle:hover { background: var(--card2); }
+.ny-toggle .ti { font-size: 16px; color: oklch(0.55 0.15 240); }
+.ny-sw { width: 30px; height: 18px; border-radius: 9px; background: var(--text4); position: relative; transition: background .2s; }
+.ny-sw::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .2s;
+}
+body.ny-on .ny-sw { background: var(--green); }
+body.ny-on .ny-sw::after { left: 14px; }
+body:not(.ny-on) .ny-toggle .ti { color: var(--text3); }
+@media (max-width: 600px) {
+  .ny-toggle { padding: 0 8px; }
+  .ny-toggle-label, .ny-sw { display: none; }
+}
+
+body:not(.ny-on) .ny-decor { display: none; }
+
+/* Snow: semi-transparent blue-grey, white would vanish on the light background */
+#nySnow { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+.ny-flake { position: absolute; top: -20px; color: oklch(0.62 0.10 240); animation: nyFall linear infinite; }
+@keyframes nyFall { to { transform: translateY(110vh) translateX(var(--dx)) rotate(180deg); } }
+
+/* Garland under the nav row + baubles in the empty right part of the nav */
+.nav { position: relative; }
+.ny-garland { position: absolute; left: 0; right: 0; top: 100%; pointer-events: none; z-index: 5; }
+.ny-bulb { animation: nyGlow 2.4s ease-in-out infinite; }
+@keyframes nyGlow { 50% { opacity: .45; } }
+.ny-balls { position: absolute; top: 0; right: 110px; display: flex; gap: 22px; pointer-events: none; z-index: 6; }
+.ny-ball { transform-origin: top center; animation: nySwing 4s ease-in-out infinite; }
+@keyframes nySwing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@media (max-width: 1200px) { .ny-balls { display: none; } }
+
+/* Santa hat on the logo */
+.header-logo .logo-icon { position: relative; }
+.ny-hat { position: absolute; left: 8px; top: -15px; transform: rotate(18deg); pointer-events: none; }
+
+/* Snow caps on KPI cards */
+body.ny-on .kpi-card { position: relative; }
+body.ny-on .kpi-card::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: 0; height: 18px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='18'%3E%3Cpath d='M0 5 Q45 1 90 5 L90 9 Q80 17 68 11 Q58 16 47 10 Q36 18 24 11 Q12 16 0 9 Z' fill='%23ffffff' stroke='%23cfd8ea' stroke-width='1'/%3E%3C/svg%3E") repeat-x;
+  filter: drop-shadow(0 1px 1px rgba(70,90,150,.15));
+}
+
+@media print {
+  .ny-toggle, .ny-decor, body.ny-on .kpi-card::before { display: none !important; }
+}

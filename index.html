@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/overrides.css">
+<link rel="stylesheet" href="css/newyear.css">
 </head>
 <body>
 
@@ -57,6 +58,7 @@
     </div>
   </div>
   <div class="header-actions">
+    <button class="ny-toggle" id="nyToggle" onclick="toggleNewYear()" title="Новогоднее оформление" style="display:none"><i class="ti ti-snowflake"></i><span class="ny-toggle-label">Праздник</span><span class="ny-sw"></span></button>
     <button class="btn btn-secondary" onclick="reloadDB()" title="Перезагрузить из облака"><i class="ti ti-refresh"></i> Обновить</button>
     <button class="btn btn-success" id="saveBtn" onclick="saveDB()" disabled><i class="ti ti-device-floppy"></i> Сохранить</button>
   </div>
@@ -874,6 +876,7 @@
 <script src="js/pdf.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/newyear.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
