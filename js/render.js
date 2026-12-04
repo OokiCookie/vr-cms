@@ -26,6 +26,7 @@ function refreshAll() {
     renderTrainersList();
     if (selectedTrainer) refreshTrainerData();
   }
+  if (document.getElementById('tab-calendar').classList.contains('active')) renderCalendar();
 }
 
 function updateKPIs() {

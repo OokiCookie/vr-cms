@@ -56,6 +56,7 @@ function switchTab(name, el) {
   if (gearTab && !summaryMode) gearTab.style.display = isAdminPaneActive() ? '' : 'none';
   if (name === 'journal') filterRecords();
   if (name === 'trainers') renderTrainersList();
+  if (name === 'calendar') showCalendar();
   if (name === 'qrcourses') { renderQRCoursesList(); renderQRCourseDetail(); }
   if (name === 'trash') renderTrash();
 }
