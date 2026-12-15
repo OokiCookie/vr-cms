@@ -82,10 +82,10 @@ function renderJournal() {
       <td>${escapeHTML(r.enterprise||'')}</td>
       <td class="mono">${escapeHTML(r.tabNumber||'')}</td>
       <td>${escapeHTML(r.fullName||'')}</td>
-      <td style="text-align:center">${r.survey ? '<i class="ti ti-check" style="color:var(--green);font-size:16px" title="Анкета пройдена"></i>' : '<span style="color:var(--text3)">—</span>'}</td>
       <td style="color:var(--text2);font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(r.position||'—')}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHTML(r.course||'')}">${escapeHTML(r.course||'')}</td>
       <td><span class="badge ${badgeClass}">${pct}%</span></td>
+      <td style="text-align:center">${r.survey ? '<i class="ti ti-check" style="color:var(--green);font-size:16px" title="Анкета пройдена"></i>' : '<span style="color:var(--text3)">—</span>'}</td>
       <td class="mono" style="font-size:11px;color:var(--text2)">${escapeHTML(r.instructor||'—')}</td>
       <td><div style="display:flex;gap:6px">
         <button class="btn btn-secondary btn-sm" onclick="openEditModal('${r.id}')" title="Редактировать"><i class="ti ti-pencil"></i></button>

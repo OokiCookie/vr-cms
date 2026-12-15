@@ -356,9 +356,9 @@ function addGroupRow(values) {
                oninput="this.value=this.value.replace(/\\D/g,'')"
                placeholder="20436482"></td>
     <td><input type="text" class="g-name" value="${escapeHTML(v.name||'')}" placeholder="Иванов И. И."><div class="g-suggest" style="display:none;font-size:11px;margin-top:3px"></div></td>
-    <td style="text-align:center"><input type="checkbox" class="g-survey" title="Анкета пройдена"></td>
     <td><input type="text" class="g-position" value="${escapeHTML(v.position||'')}" placeholder="Должность"></td>
     <td><input type="number" class="g-completion mono-input" min="0" max="100" value="${completion}" placeholder="85"></td>
+    <td style="text-align:center"><input type="checkbox" class="g-survey" title="Анкета пройдена"></td>
     <td><button class="row-del-btn" onclick="this.closest('tr').remove(); updateGroupCount()" title="Удалить"><i class="ti ti-x"></i></button></td>
   `;
   tbody.appendChild(tr);
