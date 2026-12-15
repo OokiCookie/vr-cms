@@ -34,6 +34,7 @@ function recordToDB(rec) {
     completion: (typeof rec.completion === 'number') ? rec.completion : (parseInt(rec.completion) || 0),
     hours: (typeof rec.hours === 'number') ? rec.hours : (parseInt(rec.hours) || 8),
     instructor: rec.instructor || null,
+    survey: !!rec.survey,
     created_at: rec.createdAt || null,
     deleted: !!rec.deleted,
     deleted_at: rec.deletedAt || null,
@@ -56,6 +57,7 @@ function recordFromDB(row) {
     completion: row.completion || 0,
     hours: row.hours || 8,
     instructor: row.instructor || '',
+    survey: !!row.survey,
     createdAt: row.created_at || '',
     deleted: !!row.deleted,
     deletedAt: row.deleted_at || null,
@@ -153,6 +155,7 @@ async function updateRecord(id, patch) {
   if ('position' in patch)   snakePatch.position   = patch.position;
   if ('course' in patch)     snakePatch.course     = patch.course;
   if ('completion' in patch) snakePatch.completion = patch.completion;
+  if ('survey' in patch) snakePatch.survey = !!patch.survey;
   if ('hours' in patch)      snakePatch.hours      = patch.hours;
   if ('instructor' in patch) snakePatch.instructor = patch.instructor;
 

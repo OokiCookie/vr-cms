@@ -213,7 +213,7 @@
         </div>
 
         <!-- Row 3: Course (wide), Completion % -->
-        <div class="form-group col-9">
+        <div class="form-group col-6">
           <label>Курс обучения *</label>
           <input type="text" id="f_course" list="list_courses" placeholder="Стропальщик..." autocomplete="off" oninput="checkDuplicate()">
           <datalist id="list_courses"></datalist>
@@ -221,6 +221,10 @@
         <div class="form-group col-3">
           <label>% прохождения курса</label>
           <input type="number" id="f_completion" min="0" max="100" placeholder="85">
+        </div>
+        <div class="form-group col-3">
+          <label>&nbsp;</label>
+          <label class="survey-check" style="flex:1"><input type="checkbox" id="f_survey"> Анкета пройдена</label>
         </div>
       </div>
       <div class="form-actions">
@@ -265,6 +269,7 @@
               <th>ФИО *</th>
               <th>Должность</th>
               <th style="width:90px">% курса</th>
+              <th style="width:90px"><label class="survey-check" title="Отметить всех"><input type="checkbox" id="g_surveyAll" onchange="toggleGroupSurvey(this.checked)"> Анкета</label></th>
               <th style="width:40px"></th>
             </tr>
           </thead>
@@ -356,6 +361,7 @@
               <th>Должность</th>
               <th class="sortable" onclick="sortJournal('course')">Курс</th>
               <th class="sortable" onclick="sortJournal('completion')">%</th>
+              <th>Анкета</th>
               <th class="sortable" onclick="sortJournal('instructor')">Инструктор</th>
               <th></th>
             </tr>
@@ -766,13 +772,17 @@
         <label>Должность</label>
         <input type="text" id="e_position" autocomplete="off">
       </div>
-      <div class="form-group col-8">
+      <div class="form-group col-6">
         <label>Курс обучения *</label>
         <input type="text" id="e_course" list="list_courses" autocomplete="off">
       </div>
-      <div class="form-group col-4">
+      <div class="form-group col-3">
         <label>% прохождения курса</label>
         <input type="number" id="e_completion" min="0" max="100">
+      </div>
+      <div class="form-group col-3">
+        <label>&nbsp;</label>
+        <label class="survey-check" style="flex:1"><input type="checkbox" id="e_survey"> Анкета пройдена</label>
       </div>
     </div>
     <div class="modal-actions">
