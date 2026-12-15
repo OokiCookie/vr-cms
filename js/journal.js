@@ -66,7 +66,7 @@ function renderJournal() {
   document.getElementById('paginationInfo').textContent = `${total} записей`;
 
   if (!page.length) {
-    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state"><div class="empty-icon"><i class="ti ti-search"></i></div><strong>Ничего не найдено</strong><p>Попробуйте изменить фильтры или условия поиска</p></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12"><div class="empty-state"><div class="empty-icon"><i class="ti ti-search"></i></div><strong>Ничего не найдено</strong><p>Попробуйте изменить фильтры или условия поиска</p></div></td></tr>';
     document.getElementById('pageBtns').innerHTML = '';
     return;
   }
@@ -82,6 +82,7 @@ function renderJournal() {
       <td>${escapeHTML(r.enterprise||'')}</td>
       <td class="mono">${escapeHTML(r.tabNumber||'')}</td>
       <td>${escapeHTML(r.fullName||'')}</td>
+      <td style="text-align:center">${r.survey ? '<i class="ti ti-check" style="color:var(--green);font-size:16px" title="Анкета пройдена"></i>' : '<span style="color:var(--text3)">—</span>'}</td>
       <td style="color:var(--text2);font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(r.position||'—')}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHTML(r.course||'')}">${escapeHTML(r.course||'')}</td>
       <td><span class="badge ${badgeClass}">${pct}%</span></td>

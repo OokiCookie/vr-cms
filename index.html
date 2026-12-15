@@ -204,7 +204,10 @@
         </div>
         <div class="form-group col-6">
           <label>ФИО *</label>
-          <input type="text" id="f_name" placeholder="Иванов Иван Иванович">
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="text" id="f_name" placeholder="Иванов Иван Иванович" style="flex:1;min-width:0">
+            <label class="survey-check"><input type="checkbox" id="f_survey"> Анкета пройдена</label>
+          </div>
           <div id="tabSuggest" style="display:none;font-size:12px;margin-top:5px"></div>
         </div>
         <div class="form-group col-4">
@@ -263,6 +266,7 @@
             <tr>
               <th style="width:140px">Табельный *</th>
               <th>ФИО *</th>
+              <th style="width:90px"><label class="survey-check" title="Отметить всех"><input type="checkbox" id="g_surveyAll" onchange="toggleGroupSurvey(this.checked)"> Анкета</label></th>
               <th>Должность</th>
               <th style="width:90px">% курса</th>
               <th style="width:40px"></th>
@@ -353,6 +357,7 @@
               <th class="sortable" onclick="sortJournal('enterprise')">Предприятие</th>
               <th class="sortable" onclick="sortJournal('tabNumber')">Таб. №</th>
               <th class="sortable" onclick="sortJournal('fullName')">ФИО</th>
+              <th>Анкета</th>
               <th>Должность</th>
               <th class="sortable" onclick="sortJournal('course')">Курс</th>
               <th class="sortable" onclick="sortJournal('completion')">%</th>
@@ -760,7 +765,10 @@
       </div>
       <div class="form-group col-6">
         <label>ФИО *</label>
-        <input type="text" id="e_name">
+        <div style="display:flex;align-items:center;gap:12px">
+          <input type="text" id="e_name" style="flex:1;min-width:0">
+          <label class="survey-check"><input type="checkbox" id="e_survey"> Анкета пройдена</label>
+        </div>
       </div>
       <div class="form-group col-4">
         <label>Должность</label>

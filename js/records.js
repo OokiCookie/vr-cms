@@ -16,6 +16,7 @@ async function addRecord() {
   const course = normName(document.getElementById('f_course').value);
   const completion = parseInt(document.getElementById('f_completion').value) || 0;
   const instructor = normName(document.getElementById('f_instructor').value);
+  const survey = document.getElementById('f_survey').checked;
 
   if (!date) { toast('Укажите дату обучения', 'error'); return; }
   if (!enterprise) { toast('Укажите предприятие', 'error'); return; }
@@ -31,7 +32,7 @@ async function addRecord() {
     date, month,
     enterprise, department: '',
     tabNumber: tab, fullName: name, position,
-    course, completion, hours: 8, instructor,
+    course, completion, survey, hours: 8, instructor,
     createdAt: new Date().toISOString()
   };
 
@@ -112,6 +113,7 @@ function openEditModal(id) {
   document.getElementById('e_position').value = r.position || '';
   document.getElementById('e_course').value = r.course || '';
   document.getElementById('e_completion').value = (r.completion ?? '');
+  document.getElementById('e_survey').checked = !!r.survey;
   document.getElementById('editModalOverlay').classList.add('open');
 }
 
@@ -144,7 +146,8 @@ async function saveEditRecord() {
 
   // Date may have changed → recompute month (it's derived, same as addRecord).
   const month = MONTHS[new Date(date).getMonth()];
-  const patch = { date, month, enterprise, tabNumber: tab, fullName: name, position, course, completion, instructor };
+  const survey = document.getElementById('e_survey').checked;
+  const patch = { date, month, enterprise, tabNumber: tab, fullName: name, position, course, completion, survey, instructor };
 
   try {
     await updateRecord(editingRecordId, patch);
@@ -317,6 +320,7 @@ function clearForm() {
   document.getElementById('f_enterprise').value = '';
   document.getElementById('f_date').value = new Date().toISOString().slice(0,10);
   document.getElementById('f_completion').value = defaultCompletion();
+  document.getElementById('f_survey').checked = false;
   document.getElementById('dupWarning').style.display = 'none';
   document.getElementById('tabSuggest').style.display = 'none';
 }
@@ -352,6 +356,7 @@ function addGroupRow(values) {
                oninput="this.value=this.value.replace(/\\D/g,'')"
                placeholder="20436482"></td>
     <td><input type="text" class="g-name" value="${escapeHTML(v.name||'')}" placeholder="Иванов И. И."><div class="g-suggest" style="display:none;font-size:11px;margin-top:3px"></div></td>
+    <td style="text-align:center"><input type="checkbox" class="g-survey" title="Анкета пройдена"></td>
     <td><input type="text" class="g-position" value="${escapeHTML(v.position||'')}" placeholder="Должность"></td>
     <td><input type="number" class="g-completion mono-input" min="0" max="100" value="${completion}" placeholder="85"></td>
     <td><button class="row-del-btn" onclick="this.closest('tr').remove(); updateGroupCount()" title="Удалить"><i class="ti ti-x"></i></button></td>
@@ -372,6 +377,10 @@ function addGroupRow(values) {
       tr.querySelector('.g-name'), tr.querySelector('.g-position')
     );
   });
+}
+
+function toggleGroupSurvey(on) {
+  document.querySelectorAll('#groupRowsBody .g-survey').forEach(b => b.checked = on);
 }
 
 function clearGroupRows() {
@@ -397,6 +406,9 @@ function updateGroupCount() {
     if (tab && name) saveable++;
   });
   document.getElementById('groupCount').textContent = `(${saveable})`;
+  // Header "Анкета" checkbox reflects whether every row is ticked.
+  const boxes = [...document.querySelectorAll('#groupRowsBody .g-survey')];
+  document.getElementById('g_surveyAll').checked = boxes.length > 0 && boxes.every(b => b.checked);
   document.getElementById('groupSaveCount').textContent = saveable > 0 ? `(${saveable})` : '';
 }
 
@@ -449,7 +461,7 @@ function handleGroupPaste(e) {
   // Drop empty trailing rows (every field blank). Keep at least one row in the body in case
   // all rows were empty — that one will get filled or replaced by the appended data.
   const isEmpty = (tr) =>
-    [...tr.querySelectorAll('input')].every(inp => !inp.value.trim());
+    [...tr.querySelectorAll('input:not([type=checkbox])')].every(inp => !inp.value.trim());
   while (tbody.lastElementChild && isEmpty(tbody.lastElementChild) && tbody.children.length > 1) {
     tbody.removeChild(tbody.lastElementChild);
   }
@@ -489,6 +501,7 @@ function saveGroup() {
     const name       = normName(tr.querySelector('.g-name').value);
     const position   = normName(tr.querySelector('.g-position').value);
     const completion = parseInt(tr.querySelector('.g-completion').value) || 0;
+    const survey     = tr.querySelector('.g-survey').checked;
     // Skip rows missing both tab and name (treat as empty)
     if (!tab && !name) { skipped++; return; }
     if (!tab || !name) {
@@ -500,7 +513,7 @@ function saveGroup() {
       date, month,
       enterprise, department: '',
       tabNumber: tab, fullName: name, position,
-      course, completion, hours: 8, instructor,
+      course, completion, survey, hours: 8, instructor,
       createdAt: new Date().toISOString()
     });
   });
